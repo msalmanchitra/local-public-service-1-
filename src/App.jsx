@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { TRANSLATIONS, SERVICES_DATA, INITIAL_TICKETS } from './data/civicData';
 import TopUtilityBar from './components/TopUtilityBar';
@@ -20,8 +20,25 @@ export default function App() {
   const [highContrast, setHighContrast] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
   const [searchQuery, setSearchQuery] = useState('');
-  const [tickets, setTickets] = useState(INITIAL_TICKETS);
-  const [activeTicketId, setActiveTicketId] = useState(INITIAL_TICKETS[0].id);
+
+  const [tickets, setTickets] = useState(() => {
+    try {
+      const saved = localStorage.getItem('civic_tickets');
+      return saved ? JSON.parse(saved) : INITIAL_TICKETS;
+    } catch {
+      return INITIAL_TICKETS;
+    }
+  });
+
+  useEffect(() => {
+    try {
+      localStorage.setItem('civic_tickets', JSON.stringify(tickets));
+    } catch {
+      // ignore storage errors
+    }
+  }, [tickets]);
+
+  const [activeTicketId, setActiveTicketId] = useState(() => tickets[0]?.id || INITIAL_TICKETS[0].id);
   const [modalOpen, setModalOpen] = useState(false);
   const [modalDept, setModalDept] = useState(SERVICES_DATA[0].title);
   const [submittedTicket, setSubmittedTicket] = useState(null);
@@ -76,6 +93,13 @@ export default function App() {
     setSubmittedTicket(newTicket);
   };
 
+  const handleRateTicket = (ticketId, rating) => {
+    setTickets((prev) =>
+      prev.map((tk) => (tk.id === ticketId ? { ...tk, rating } : tk))
+    );
+    showToast(`Thank you! Rated ${rating}/5 stars for ${ticketId}`);
+  };
+
   return (
     <div className={`min-h-screen bg-slate-50 text-slate-900 font-sans ${largeFont ? 'text-[17px]' : 'text-base'}`}>
       <TopUtilityBar
@@ -117,6 +141,7 @@ export default function App() {
           activeTicketId={activeTicketId}
           setActiveTicketId={setActiveTicketId}
           onNotify={showToast}
+          onRateTicket={handleRateTicket}
         />
 
         <NoticeBoardSection t={t} onNotify={showToast} />
