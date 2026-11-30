@@ -3,3 +3,32 @@
 html {
   scroll-behavior: smooth;
 }
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  #tracker,
+  #tracker * {
+    visibility: visible !important;
+  }
+
+  #tracker {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    border: 0 !important;
+    background: #fff !important;
+    padding: 0 !important;
+  }
+
+  #tracker .tracker-no-print {
+    display: none !important;
+  }
+
+  #tracker .tracker-print-card {
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+}

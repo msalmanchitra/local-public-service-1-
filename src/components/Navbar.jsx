@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Building2, Plus, Menu, X } from 'lucide-react';
+import { Building2, Plus, Menu, Users, X } from 'lucide-react';
 
-export default function Navbar({ t, activeSection, scrollToSection, onOpenModal }) {
+export default function Navbar({ t, activeSection, scrollToSection, onOpenModal, onJoinAsWorker }) {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const navItems = [
@@ -53,6 +53,15 @@ export default function Navbar({ t, activeSection, scrollToSection, onOpenModal 
         </nav>
 
         <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onJoinAsWorker}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-white px-2.5 py-2 text-xs font-semibold whitespace-nowrap text-emerald-800 transition hover:bg-emerald-50 sm:px-3 sm:text-sm"
+          >
+            <Users className="h-4 w-4" />
+            <span className="hidden sm:inline">Join as Worker</span>
+            <span className="sm:hidden">Worker</span>
+          </button>
           <button
             type="button"
             onClick={onOpenModal}
