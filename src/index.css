@@ -1,34 +1,17 @@
 @import "tailwindcss";
 
+body {
+  min-width: 320px;
+  background: #f5f7f5;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
 html {
   scroll-behavior: smooth;
 }
 
-@media print {
-  body * {
-    visibility: hidden !important;
-  }
-
-  #tracker,
-  #tracker * {
-    visibility: visible !important;
-  }
-
-  #tracker {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    border: 0 !important;
-    background: #fff !important;
-    padding: 0 !important;
-  }
-
-  #tracker .tracker-no-print {
-    display: none !important;
-  }
-
-  #tracker .tracker-print-card {
-    border: 0 !important;
-    box-shadow: none !important;
-  }
+::selection {
+  color: #071923;
+  background: #a7f3d0;
 }

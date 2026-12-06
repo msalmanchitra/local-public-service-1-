@@ -28,20 +28,20 @@ export default function AICivicAssistant({ t, onOpenModal }) {
   };
 
   return (
-    <div className="fixed bottom-5 right-5 z-40">
+    <div className="fixed bottom-4 right-4 z-40 sm:bottom-5 sm:right-5">
       {open ? (
-        <div className="w-80 sm:w-96 bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
+        <div className="flex max-h-[min(80vh,36rem)] w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl sm:w-96">
           <div className="bg-slate-900 text-white px-4 py-3 flex items-center justify-between">
-            <div className="flex items-center gap-2">
+            <div className="flex min-w-0 items-center gap-2">
               <Sparkles className="w-4 h-4 text-emerald-400" />
-              <span className="font-bold text-sm">{t.aiTitle}</span>
+              <span className="truncate font-bold text-sm">{t.aiTitle}</span>
             </div>
             <button type="button" onClick={() => setOpen(false)} className="text-slate-300 hover:text-white cursor-pointer">
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          <div className="p-3 h-64 overflow-y-auto space-y-2.5 bg-slate-50 text-xs">
+          <div className="min-h-0 p-3 h-64 overflow-y-auto space-y-2.5 bg-slate-50 text-xs">
             {messages.map((m, idx) => (
               <div key={idx} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div
@@ -84,7 +84,7 @@ export default function AICivicAssistant({ t, onOpenModal }) {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={t.aiPlaceholder}
-              className="flex-1 text-xs px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+              className="min-w-0 flex-1 text-xs px-3 py-2 rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-emerald-500"
             />
             <button type="submit" className="p-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white cursor-pointer">
               <Send className="w-3.5 h-3.5" />

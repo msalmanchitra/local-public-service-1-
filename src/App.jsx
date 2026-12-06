@@ -5,11 +5,10 @@ import TopUtilityBar from './components/TopUtilityBar';
 import Navbar from './components/Navbar';
 import HeroSection from './components/HeroSection';
 import ServicesGrid from './components/ServicesGrid';
-import LiveTracker from './components/LiveTracker';
 import NoticeBoardSection from './components/NoticeBoardSection';
-import MohallaPulse from './components/MohallaPulse';
+import MohallaPulse from './components/MohallaPulse'; 
+import BillPaymentSection from './components/BillPaymentSection';
 import TransparencyDashboard from './components/TransparencyDashboard';
-import EmergencyDirectory from './components/EmergencyDirectory';
 import ReportIssueModal from './components/ReportIssueModal';
 import SubmissionSuccessModal from './components/SubmissionSuccessModal';
 import AICivicAssistant from './components/AICivicAssistant';
@@ -19,6 +18,7 @@ import WorkerChatModal from './components/WorkerChatModal';
 import AdminLogin from './components/AdminLogin';
 import AdminPanel from './components/AdminPanel';
 import Footer from './components/Footer';
+import ReportWorkerModal from './components/ReportWorkerModal';
 
 function readStoredArray(key) {
   try {
@@ -32,7 +32,7 @@ function readStoredArray(key) {
         typeof worker.phone === 'string' &&
         typeof worker.skill === 'string' &&
         typeof worker.area === 'string' &&
-        ['pending', 'approved', 'rejected'].includes(worker.status) &&
+        ['pending', 'approved', 'rejected', 'terminated'].includes(worker.status) &&
         Number.isFinite(Number(worker.experience)) &&
         Number.isFinite(Number(worker.fee)) &&
         (!worker.photo || typeof worker.photo === 'string')
@@ -63,6 +63,25 @@ function readStoredObject(key) {
     );
   } catch {
     return {};
+  }
+}
+
+function readStoredReports(key) {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(key) || '[]');
+    return Array.isArray(parsed)
+      ? parsed.filter((report) =>
+        report &&
+        typeof report.id === 'string' &&
+        typeof report.workerId === 'string' &&
+        typeof report.workerName === 'string' &&
+        typeof report.reason === 'string' &&
+        typeof report.details === 'string' &&
+        ['pending', 'resolved', 'dismissed'].includes(report.status)
+      )
+      : [];
+  } catch {
+    return [];
   }
 }
 
@@ -107,6 +126,8 @@ export default function App() {
   const [workerChats, setWorkerChats] = useState(() => readStoredObject('civic_worker_chats'));
   const [workerRegistrationOpen, setWorkerRegistrationOpen] = useState(false);
   const [activeChatWorker, setActiveChatWorker] = useState(null);
+  const [workerReports, setWorkerReports] = useState(() => readStoredReports('civic_worker_reports'));
+  const [reportWorker, setReportWorker] = useState(null);
   const [largeFont, setLargeFont] = useState(false);
   const [highContrast, setHighContrast] = useState(false);
   const [activeSection, setActiveSection] = useState('home');
@@ -129,7 +150,6 @@ export default function App() {
     }
   }, [tickets]);
 
-  const [activeTicketId, setActiveTicketId] = useState(() => tickets[0]?.id || INITIAL_TICKETS[0].id);
   const [modalOpen, setModalOpen] = useState(false);
   const [multiIssueMode, setMultiIssueMode] = useState(false);
   const [modalDept, setModalDept] = useState(SERVICES_DATA[0].title);
@@ -177,6 +197,76 @@ export default function App() {
     return true;
   };
 
+  const handleSubmitWorkerReport = (report) => {
+    const nextReports = [report, ...workerReports];
+    try {
+      localStorage.setItem('civic_worker_reports', JSON.stringify(nextReports));
+      setWorkerReports(nextReports);
+      setReportWorker(null);
+      showToast(`Report submitted against ${report.workerName}. An admin will review it.`);
+      return true;
+    } catch {
+      showToast('Could not save this worker report in browser storage.');
+      return false;
+    }
+  };
+
+  const handleWorkerReportStatus = (reportId, status) => {
+    const nextReports = workerReports.map((report) =>
+      report.id === reportId ? { ...report, status, reviewedAt: new Date().toISOString() } : report
+    );
+    try {
+      localStorage.setItem('civic_worker_reports', JSON.stringify(nextReports));
+      setWorkerReports(nextReports);
+      showToast(status === 'resolved' ? 'Worker report marked resolved.' : 'Worker report dismissed.');
+      return true;
+    } catch {
+      showToast('Could not update this worker report.');
+      return false;
+    }
+  };
+
+  const handleSuspendReportedWorker = (workerId) => {
+    const nextWorkers = workers.map((worker) =>
+      worker.id === workerId ? { ...worker, status: 'terminated', terminatedAt: new Date().toISOString() } : worker
+    );
+    if (!persistWorkers(nextWorkers)) return false;
+    showToast('Worker removed from public job listings.');
+    return true;
+  };
+
+  const handleWarnReportedWorker = (workerId, reportId) => {
+    const report = workerReports.find((item) => item.id === reportId);
+    const nextWorkers = workers.map((worker) =>
+      worker.id === workerId
+        ? {
+          ...worker,
+          warnings: [
+            ...(Array.isArray(worker.warnings) ? worker.warnings : []),
+            {
+              id: `warning-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
+              reportId,
+              reason: report?.reason || 'Customer complaint reviewed by admin',
+              details: report?.details || '',
+              warnedAt: new Date().toISOString()
+            }
+          ]
+        }
+        : worker
+    );
+    if (!persistWorkers(nextWorkers)) return false;
+    handleWorkerReportStatus(reportId, 'resolved');
+    showToast('Formal warning recorded for the worker.');
+    return true;
+  };
+
+  const handleRemoveReportedWorker = (workerId, reportId) => {
+    if (!handleSuspendReportedWorker(workerId)) return false;
+    handleWorkerReportStatus(reportId, 'resolved');
+    showToast('Worker removed from the job and the complaint marked resolved.');
+    return true;
+  };
+
   const handleWorkerDecision = (workerId, status) => {
     const workerExists = workers.some((worker) => worker.id === workerId && worker.status === 'pending');
     if (!workerExists) {
@@ -200,9 +290,12 @@ export default function App() {
     const nextChats = { ...workerChats };
     delete nextChats[workerId];
     const previousChats = JSON.stringify(workerChats);
+    const nextReports = workerReports.filter((report) => report.workerId !== workerId);
+    const previousReports = JSON.stringify(workerReports);
 
     try {
       localStorage.setItem('civic_worker_chats', JSON.stringify(nextChats));
+      localStorage.setItem('civic_worker_reports', JSON.stringify(nextReports));
     } catch {
       showToast('Could not remove this worker chat from browser storage.');
       return false;
@@ -211,6 +304,7 @@ export default function App() {
     if (!persistWorkers(nextWorkers)) {
       try {
         localStorage.setItem('civic_worker_chats', previousChats);
+        localStorage.setItem('civic_worker_reports', previousReports);
       } catch {
         showToast('Worker data was not removed, and chat cleanup could not be rolled back.');
       }
@@ -218,6 +312,7 @@ export default function App() {
     }
 
     setWorkerChats(nextChats);
+    setWorkerReports(nextReports);
     showToast('Worker profile and local chat history deleted.');
     return true;
   };
@@ -262,6 +357,14 @@ export default function App() {
 
   const scrollToSection = (id) => {
     setActiveSection(id);
+    if (route !== '/') {
+      navigate('/');
+      window.setTimeout(() => {
+        document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+      }, 0);
+      return;
+    }
+
     const el = document.getElementById(id);
     if (el) el.scrollIntoView({ behavior: 'smooth' });
   };
@@ -288,7 +391,6 @@ export default function App() {
     const usedIds = new Set(tickets.map((ticket) => ticket.id));
     const newTicket = createTicket(report, usedIds);
     setTickets((prev) => [newTicket, ...prev]);
-    setActiveTicketId(newTicket.id);
     setSubmittedTicket(newTicket);
   };
 
@@ -296,15 +398,7 @@ export default function App() {
     const usedIds = new Set(tickets.map((ticket) => ticket.id));
     const newTickets = reports.map((report) => createTicket(report, usedIds));
     setTickets((prev) => [...newTickets, ...prev]);
-    setActiveTicketId(newTickets[0].id);
     setSubmittedTicket(newTickets);
-  };
-
-  const handleRateTicket = (ticketId, rating) => {
-    setTickets((prev) =>
-      prev.map((tk) => (tk.id === ticketId ? { ...tk, rating } : tk))
-    );
-    showToast(`Thank you! Rated ${rating}/5 stars for ${ticketId}`);
   };
 
   if (route === '/admin-login' || (route === '/admin-panel' && !adminAuthenticated)) {
@@ -320,8 +414,12 @@ export default function App() {
     return (
       <AdminPanel
         workers={workers}
+        workerReports={workerReports}
         onDecision={handleWorkerDecision}
         onDelete={handleWorkerDelete}
+        onReportStatus={handleWorkerReportStatus}
+        onWarnWorker={handleWarnReportedWorker}
+        onRemoveWorker={handleRemoveReportedWorker}
         onLogout={handleAdminLogout}
         onViewPublic={() => navigate('/')}
       />
@@ -329,7 +427,7 @@ export default function App() {
   }
 
   return (
-    <div className={`min-h-screen bg-slate-50 text-slate-900 font-sans ${largeFont ? 'text-[17px]' : 'text-base'}`}>
+    <div className={`min-h-screen bg-[#f5f7f5] font-sans text-slate-900 ${largeFont ? 'text-[17px]' : 'text-base'}`}>
       <TopUtilityBar
         t={t}
         lang={lang}
@@ -343,7 +441,9 @@ export default function App() {
       <Navbar
         t={t}
         activeSection={activeSection}
+        currentRoute={route}
         scrollToSection={scrollToSection}
+        onNavigate={navigate}
         onJoinAsWorker={() => setWorkerRegistrationOpen(true)}
         onOpenModal={() => {
           setModalDept(SERVICES_DATA[0].title);
@@ -354,57 +454,55 @@ export default function App() {
       />
 
       <main>
-        <HeroSection
-          t={t}
-          lang={lang}
-          searchQuery={searchQuery}
-          setSearchQuery={setSearchQuery}
-          filteredServices={filteredServices}
-          onSelectService={handleSelectService}
-          highContrast={highContrast}
-        />
+        {route === '/workers' ? (
+          <div className="min-h-[65vh]">
+            <WorkersDirectory
+              workers={workers}
+              onOpenChat={setActiveChatWorker}
+              onReportWorker={setReportWorker}
+            />
+          </div>
+        ) : (
+          <>
+            <HeroSection
+              t={t}
+              lang={lang}
+              searchQuery={searchQuery}
+              setSearchQuery={setSearchQuery}
+              filteredServices={filteredServices}
+              onSelectService={handleSelectService}
+              highContrast={highContrast}
+            />
 
-        <ServicesGrid t={t} lang={lang} onSelectService={handleSelectService} />
+            <ServicesGrid t={t} lang={lang} onSelectService={handleSelectService} />
 
-        <WorkersDirectory
-          workers={workers}
-          onOpenChat={setActiveChatWorker}
-        />
+            <BillPaymentSection onNotify={showToast} />
 
-        <LiveTracker
-          key={activeTicketId}
-          t={t}
-          tickets={tickets}
-          activeTicketId={activeTicketId}
-          setActiveTicketId={setActiveTicketId}
-          onNotify={showToast}
-          onRateTicket={handleRateTicket}
-        />
+            <NoticeBoardSection t={t} onNotify={showToast} />
 
-        <NoticeBoardSection t={t} onNotify={showToast} />
+            <MohallaPulse
+              lang={lang}
+              onReportIssue={(issueType, placeLabel) => {
+                let department = SERVICES_DATA[0].title;
+                if (issueType === 'Water') department = 'Water Supply & Leakage';
+                else if (issueType === 'Sanitation') department = 'Waste & Sanitation';
+                else if (issueType === 'Roads') department = 'Roads & Public Parks';
+                setModalDept(department);
+                setModalLocation(placeLabel || '');
+                setMultiIssueMode(false);
+                setModalOpen(true);
+              }}
+              onReportMultiple={(placeLabel) => {
+                setModalLocation(placeLabel || '');
+                setMultiIssueMode(true);
+                setModalOpen(true);
+              }}
+            />
 
-        <MohallaPulse
-          lang={lang}
-          onReportIssue={(issueType, placeLabel) => {
-            let department = SERVICES_DATA[0].title;
-            if (issueType === 'Water') department = 'Water Supply & Leakage';
-            else if (issueType === 'Sanitation') department = 'Waste & Sanitation';
-            else if (issueType === 'Roads') department = 'Roads & Public Parks';
-            setModalDept(department);
-            setModalLocation(placeLabel || '');
-            setMultiIssueMode(false);
-            setModalOpen(true);
-          }}
-          onReportMultiple={(placeLabel) => {
-            setModalLocation(placeLabel || '');
-            setMultiIssueMode(true);
-            setModalOpen(true);
-          }}
-        />
+            <TransparencyDashboard t={t} />
+          </>
+        )}
 
-        <TransparencyDashboard t={t} />
-
-        <EmergencyDirectory t={t} onNotify={showToast} />
       </main>
 
       <Footer scrollToSection={scrollToSection} />
@@ -428,7 +526,7 @@ export default function App() {
         onClose={() => setSubmittedTicket(null)}
         onTrackNow={() => {
           setSubmittedTicket(null);
-          scrollToSection('tracker');
+          scrollToSection('services');
         }}
       />
 
@@ -456,8 +554,15 @@ export default function App() {
         onSendMessage={handleSendWorkerMessage}
       />
 
+      <ReportWorkerModal
+        worker={reportWorker}
+        isOpen={Boolean(reportWorker)}
+        onClose={() => setReportWorker(null)}
+        onSubmit={handleSubmitWorkerReport}
+      />
+
       {toastMsg && (
-        <div className="fixed bottom-5 left-5 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl text-xs font-semibold flex items-center gap-2 border border-emerald-500/40">
+        <div className="fixed bottom-4 left-4 right-4 z-50 flex max-w-[calc(100vw-2rem)] items-start gap-2 break-words rounded-xl border border-emerald-500/40 bg-slate-900 px-4 py-3 text-xs font-semibold text-white shadow-xl sm:bottom-5 sm:left-5 sm:right-auto">
           <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
           <span>{toastMsg}</span>
         </div>

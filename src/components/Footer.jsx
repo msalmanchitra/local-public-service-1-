@@ -8,7 +8,7 @@ export default function Footer({ scrollToSection }) {
           <Building2 className="w-5 h-5 text-emerald-400" />
           <div>
             <div className="text-sm font-bold text-white">CivicPulse Municipal Portal</div>
-            <div className="text-[11px] text-slate-400 font-normal">Serving Citizens 24/7 • Helpline: 1339</div>
+            <div className="text-[11px] text-slate-400 font-normal">Digital access to local public services</div>
           </div>
         </div>
 
@@ -21,9 +21,6 @@ export default function Footer({ scrollToSection }) {
           </button>
           <button type="button" onClick={() => scrollToSection('transparency')} className="hover:text-emerald-400 cursor-pointer">
             Open Data
-          </button>
-          <button type="button" onClick={() => scrollToSection('emergency')} className="hover:text-emerald-400 cursor-pointer">
-            Emergency Directory
           </button>
         </div>
 

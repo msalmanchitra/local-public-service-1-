@@ -21,10 +21,10 @@ export default function TransparencyDashboard({ t }) {
           <p className="text-slate-600 mt-1 text-sm sm:text-base">{t.transparencySubtitle}</p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <div className="lg:col-span-2 bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+        <div className="grid min-w-0 grid-cols-1 gap-6 lg:grid-cols-3">
+          <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6 lg:col-span-2">
             <h3 className="text-base font-bold text-slate-900 mb-4">Monthly Grievances: Resolved vs Pending</h3>
-            <div className="relative h-72">
+            <div className="relative h-64 min-w-0 sm:h-72">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={MONTHLY_STATS}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
@@ -38,9 +38,9 @@ export default function TransparencyDashboard({ t }) {
             </div>
           </div>
 
-          <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+          <div className="min-w-0 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6">
             <h3 className="text-base font-bold text-slate-900 mb-4">Requests by Department (%)</h3>
-            <div className="relative h-56">
+            <div className="relative h-56 min-w-0">
               <ResponsiveContainer width="100%" height="100%">
                 <PieChart>
                   <Pie data={DEPT_SHARE} dataKey="value" nameKey="name" innerRadius={50} outerRadius={80} paddingAngle={4}>

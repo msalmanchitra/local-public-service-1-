@@ -2,18 +2,18 @@ import { Bell, Globe, Eye } from 'lucide-react';
 
 export default function TopUtilityBar({ t, lang, setLang, largeFont, setLargeFont, highContrast, setHighContrast }) {
   return (
-    <div className="bg-slate-900 text-slate-100 text-xs py-2 px-4 border-b border-slate-800">
-      <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2 text-amber-300 font-medium">
+    <div className="border-b border-amber-300/15 bg-[#071923] px-3 py-2 text-xs text-slate-100 sm:px-4">
+      <div className="max-w-7xl mx-auto flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-2 font-medium text-amber-200">
           <Bell className="w-3.5 h-3.5 shrink-0 animate-pulse" />
-          <span className="truncate max-w-xs sm:max-w-md md:max-w-xl">{t.alertText}</span>
+          <span className="min-w-0 flex-1 truncate max-w-full sm:max-w-md md:max-w-xl">{t.alertText}</span>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center justify-end gap-2">
           <button
             type="button"
             onClick={() => setLang(lang === 'en' ? 'ur' : 'en')}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-slate-100 transition cursor-pointer"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-white/10 bg-white/[0.06] px-2.5 py-1 text-slate-100 transition hover:bg-white/10"
             title="Switch Language"
           >
             <Globe className="w-3.5 h-3.5 text-emerald-400" />
@@ -23,8 +23,10 @@ export default function TopUtilityBar({ t, lang, setLang, largeFont, setLargeFon
           <button
             type="button"
             onClick={() => setLargeFont(!largeFont)}
-            className={`px-2 py-1 rounded transition cursor-pointer font-semibold ${
-              largeFont ? 'bg-emerald-600 text-white' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'
+            className={`cursor-pointer rounded px-2 py-1 font-semibold transition ${
+              largeFont
+                ? 'bg-emerald-600 text-white'
+                : 'border border-white/10 bg-white/[0.06] text-slate-200 hover:bg-white/10'
             }`}
             title="Toggle Larger Text"
           >
@@ -34,8 +36,10 @@ export default function TopUtilityBar({ t, lang, setLang, largeFont, setLargeFon
           <button
             type="button"
             onClick={() => setHighContrast(!highContrast)}
-            className={`inline-flex items-center gap-1 px-2 py-1 rounded transition cursor-pointer ${
-              highContrast ? 'bg-amber-400 text-slate-950 font-semibold' : 'bg-slate-800 hover:bg-slate-700 text-slate-200'
+            className={`inline-flex cursor-pointer items-center gap-1 rounded px-2 py-1 transition ${
+              highContrast
+                ? 'bg-amber-300 font-semibold text-slate-950'
+                : 'border border-white/10 bg-white/[0.06] text-slate-200 hover:bg-white/10'
             }`}
             title="Toggle High Contrast"
           >

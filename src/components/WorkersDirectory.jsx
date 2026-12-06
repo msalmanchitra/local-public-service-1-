@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { BadgeCheck, BriefcaseBusiness, MapPin, MessageCircle, Phone, UserRound } from 'lucide-react';
+import { BadgeCheck, BriefcaseBusiness, Flag, MapPin, MessageCircle, Phone, UserRound } from 'lucide-react';
 
-export default function WorkersDirectory({ workers, onOpenChat }) {
+export default function WorkersDirectory({ workers, onOpenChat, onReportWorker }) {
   const [selectedSkill, setSelectedSkill] = useState(null);
   const approvedWorkers = useMemo(
     () => workers.filter((worker) => worker.status === 'approved'),
@@ -92,7 +92,7 @@ export default function WorkersDirectory({ workers, onOpenChat }) {
                   <p>{worker.experience} years experience · PKR {Number(worker.fee).toLocaleString()}</p>
                 </div>
 
-                <div className="mt-5 grid grid-cols-3 gap-2 border-t border-slate-100 pt-4">
+                <div className="mt-5 grid grid-cols-2 gap-2 border-t border-slate-100 pt-4">
                   <a href={`tel:${worker.phone}`} className="inline-flex items-center justify-center gap-1 rounded-lg bg-emerald-600 px-2 py-2 text-xs font-semibold text-white hover:bg-emerald-700">
                     <Phone className="h-3.5 w-3.5" /> Call
                   </a>
@@ -110,6 +110,13 @@ export default function WorkersDirectory({ workers, onOpenChat }) {
                     className="inline-flex items-center justify-center gap-1 rounded-lg bg-slate-100 px-2 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-200"
                   >
                     <MessageCircle className="h-3.5 w-3.5" /> Chat
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onReportWorker(worker)}
+                    className="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-2 py-2 text-xs font-bold text-rose-700 hover:bg-rose-100"
+                  >
+                    <Flag className="h-3.5 w-3.5" /> Report Worker
                   </button>
                 </div>
               </article>
