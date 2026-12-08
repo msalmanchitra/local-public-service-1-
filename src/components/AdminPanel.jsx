@@ -33,16 +33,16 @@ export default function AdminPanel({ workers, workerReports = [], onDecision, on
     ? workerReports
     : workerReports.filter((report) => report.status === reportStatusFilter);
 
-  const decide = (workerId, status) => {
-    if (!onDecision(workerId, status)) {
+  const decide = async (workerId, status) => {
+    if (!await onDecision(workerId, status)) {
       setActionError('Could not save that decision. Please try again.');
       return;
     }
     setActionError('');
   };
 
-  const deleteWorker = (workerId) => {
-    if (!onDelete(workerId)) {
+  const deleteWorker = async (workerId) => {
+    if (!await onDelete(workerId)) {
       setActionError('Could not delete the worker. Please try again.');
       return;
     }
@@ -54,7 +54,7 @@ export default function AdminPanel({ workers, workerReports = [], onDecision, on
     if (!onLogout()) setActionError('Could not clear the admin session. Please try again.');
   };
 
-  const updateReportStatus = (reportId, status) => {
+  const updateReportStatus = async (reportId, status) => {
     if (!onReportStatus(reportId, status)) {
       setActionError('Could not update this report. Please try again.');
       return;
@@ -62,7 +62,7 @@ export default function AdminPanel({ workers, workerReports = [], onDecision, on
     setActionError('');
   };
 
-  const warnWorker = (workerId, reportId) => {
+  const warnWorker = async (workerId, reportId) => {
     if (!onWarnWorker(workerId, reportId)) {
       setActionError('Could not issue a warning. Please try again.');
       return;
@@ -70,8 +70,8 @@ export default function AdminPanel({ workers, workerReports = [], onDecision, on
     setActionError('');
   };
 
-  const removeReportedWorker = (workerId, reportId) => {
-    if (!onRemoveWorker(workerId, reportId)) {
+  const removeReportedWorker = async (workerId, reportId) => {
+    if (!await onRemoveWorker(workerId, reportId)) {
       setActionError('Could not remove this worker. Please try again.');
       return;
     }
@@ -100,9 +100,9 @@ export default function AdminPanel({ workers, workerReports = [], onDecision, on
       )}
       {confirmingDeleteId === worker.id ? (
         <div className="flex flex-wrap items-center gap-2" role="group" aria-label={`Confirm delete ${worker.name}`}>
-          <span className="text-rose-700">Delete profile and local chat?</span>
+          <span className="text-rose-700">Remove worker from public listings?</span>
           <button type="button" onClick={() => deleteWorker(worker.id)} className="rounded-lg bg-rose-700 px-2.5 py-2 font-bold text-white hover:bg-rose-800">
-            Confirm delete
+            Confirm removal
           </button>
           <button type="button" onClick={() => setConfirmingDeleteId(null)} className="rounded-lg border border-slate-200 px-2.5 py-2 font-semibold text-slate-700 hover:bg-slate-50">
             Cancel
@@ -117,7 +117,7 @@ export default function AdminPanel({ workers, workerReports = [], onDecision, on
           }}
           className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-2 font-semibold text-rose-700 hover:bg-rose-50"
         >
-          <Trash2 className="h-3.5 w-3.5" /> Delete
+          <Trash2 className="h-3.5 w-3.5" /> Remove
         </button>
       )}
     </div>

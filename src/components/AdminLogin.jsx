@@ -13,7 +13,7 @@ export default function AdminLogin({ onAuthenticated, onBack }) {
       setError('Incorrect PIN. Try the demo PIN shown below.');
       return;
     }
-    const result = onAuthenticated();
+    const result = onAuthenticated(pin);
     if (result !== true) setError(result || 'Admin sign-in failed.');
   };
 

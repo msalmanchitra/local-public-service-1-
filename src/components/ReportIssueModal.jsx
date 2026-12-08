@@ -237,7 +237,7 @@ export default function ReportIssueModal({
     );
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     if (!location.trim()) return;
 
@@ -258,18 +258,26 @@ export default function ReportIssueModal({
         setSelectionError('Choose a department for each custom problem.');
         return;
       }
-      onSubmitTickets(selectedIssues.map((issue) => ({
+      const submitted = await onSubmitTickets(selectedIssues.map((issue) => ({
         title: issue.title,
         department: issue.department,
         ...sharedDetails
       })));
+      if (submitted === false) {
+        setSelectionError('Could not submit these tickets. Please try again.');
+        return;
+      }
     } else {
       if (!title.trim()) return;
-      onSubmitTicket({
+      const submitted = await onSubmitTicket({
         title: title.trim(),
         department,
         ...sharedDetails
       });
+      if (submitted === false) {
+        setSelectionError('Could not submit this ticket. Please try again.');
+        return;
+      }
     }
 
     setTitle('');

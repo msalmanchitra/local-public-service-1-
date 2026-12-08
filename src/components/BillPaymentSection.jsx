@@ -18,6 +18,7 @@ import {
   Plus
 } from 'lucide-react';
 import QRCodeSVG from './QRCodeSVG';
+import { api } from '../api';
 
 const UTILITIES = [
   {
@@ -74,22 +75,21 @@ export default function BillPaymentSection({ onNotify }) {
   const [processingPay, setProcessingPay] = useState(false);
   const [receipt, setReceipt] = useState(null);
 
-  const [paidHistory, setPaidHistory] = useState(() => {
-    try {
-      const saved = localStorage.getItem('civic_paid_bills');
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [paidHistory, setPaidHistory] = useState([]);
 
   useEffect(() => {
-    try {
-      localStorage.setItem('civic_paid_bills', JSON.stringify(paidHistory));
-    } catch {
-      // ignore storage errors
-    }
-  }, [paidHistory]);
+    let active = true;
+    api.getBills()
+      .then((bills) => {
+        if (active && Array.isArray(bills)) setPaidHistory(bills);
+      })
+      .catch((error) => {
+        if (active) onNotify?.(`Could not load paid bill history: ${error.message}`);
+      });
+    return () => {
+      active = false;
+    };
+  }, [onNotify]);
 
   const handleUtilitySelect = (util) => {
     setSelectedUtility(util);
@@ -105,7 +105,7 @@ export default function BillPaymentSection({ onNotify }) {
     setStep(2);
   };
 
-  const handleCompletePayment = (e) => {
+  const handleCompletePayment = async (e) => {
     e.preventDefault();
     if (paymentMethod !== 'raast' && !accountInput.trim()) {
       onNotify?.('Please enter your mobile wallet or card number');
@@ -113,9 +113,8 @@ export default function BillPaymentSection({ onNotify }) {
     }
 
     setProcessingPay(true);
-    setTimeout(() => {
-      const txnId = `TXN-${Math.floor(100000 + Math.random() * 900000)}`;
-      const newReceipt = {
+    const txnId = `TXN-${Math.floor(100000 + Math.random() * 900000)}`;
+    const newReceipt = {
         txnId,
         utilityName: selectedUtility.name,
         provider,
@@ -124,14 +123,20 @@ export default function BillPaymentSection({ onNotify }) {
         amount: Number(amount),
         method: PAYMENT_METHODS.find((m) => m.id === paymentMethod)?.label || 'Online',
         paidAt: new Date().toLocaleString()
-      };
+    };
+    try {
+      await new Promise((resolve) => setTimeout(resolve, 700));
+      await api.payBill(newReceipt);
       setReceipt(newReceipt);
       setPaidHistory((prev) => [newReceipt, ...prev]);
       setProcessingPay(false);
       setAccountInput('');
       setStep(3);
       onNotify?.(`Payment successful! Receipt ${txnId} ready.`);
-    }, 700);
+    } catch (error) {
+      setProcessingPay(false);
+      onNotify?.(`Could not process bill payment: ${error.message}`);
+    }
   };
 
   const handleReset = () => {

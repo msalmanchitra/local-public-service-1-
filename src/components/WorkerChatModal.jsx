@@ -12,13 +12,13 @@ export default function WorkerChatModal({ worker, messages, onClose, onSendMessa
 
   if (!worker) return null;
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     const text = draft.trim();
     if (!text) return;
-    const saved = onSendMessage(worker.id, text);
+    const saved = await onSendMessage(worker.id, text);
     if (!saved) {
-      setError('Unable to save this message in browser storage.');
+      setError('Unable to send this message. Please try again.');
       return;
     }
     setDraft('');
@@ -43,7 +43,7 @@ export default function WorkerChatModal({ worker, messages, onClose, onSendMessa
 
         <div className="flex-1 space-y-3 overflow-y-auto bg-slate-50 p-4">
           <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-relaxed text-amber-900">
-            Demo chat: messages are saved in this browser only. They are not delivered to the worker without a live-chat backend.
+            Messages are sent to the CivicPulse chat service.
           </p>
           {messages.map((message) => (
             <div key={message.id} className="flex justify-end">
