@@ -9,6 +9,7 @@ import NoticeBoardSection from './components/NoticeBoardSection';
 import MohallaPulse from './components/MohallaPulse'; 
 import BillPaymentSection from './components/BillPaymentSection';
 import TransparencyDashboard from './components/TransparencyDashboard';
+import EmergencyAndBloodSection from './components/EmergencyAndBloodSection';
 import ReportIssueModal from './components/ReportIssueModal';
 import SubmissionSuccessModal from './components/SubmissionSuccessModal';
 import AICivicAssistant from './components/AICivicAssistant';
@@ -164,6 +165,11 @@ export default function App() {
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('large-text', largeFont);
+    return () => document.documentElement.classList.remove('large-text');
+  }, [largeFont]);
 
   const navigate = (nextRoute) => {
     window.history.pushState({}, '', nextRoute);
@@ -427,7 +433,7 @@ export default function App() {
   }
 
   return (
-    <div className={`min-h-screen bg-[#f5f7f5] font-sans text-slate-900 ${largeFont ? 'text-[17px]' : 'text-base'}`}>
+    <div className="min-h-screen bg-[#f5f7f5] font-sans text-base text-slate-900">
       <TopUtilityBar
         t={t}
         lang={lang}
@@ -504,6 +510,8 @@ export default function App() {
         )}
 
       </main>
+
+      <EmergencyAndBloodSection onNotify={showToast} />
 
       <Footer scrollToSection={scrollToSection} />
 

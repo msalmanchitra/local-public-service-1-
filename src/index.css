@@ -11,6 +11,10 @@ html {
   scroll-behavior: smooth;
 }
 
+html.large-text {
+  font-size: 112.5%;
+}
+
 ::selection {
   color: #071923;
   background: #a7f3d0;

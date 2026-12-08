@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { X, Camera, MapPin, Search, Trash2, Upload } from 'lucide-react';
+import { X, Camera, MapPin, Search, Trash2, Upload, Mic } from 'lucide-react';
 import { SERVICES_DATA } from '../data/civicData';
 
 const MULTI_REPORT_ISSUES = [
@@ -87,6 +87,8 @@ export default function ReportIssueModal({
   const [cameraOpen, setCameraOpen] = useState(false);
   const [cameraReady, setCameraReady] = useState(false);
   const [cameraError, setCameraError] = useState('');
+  const [listening, setListening] = useState(false);
+  const recognitionRef = useRef(null);
   const filteredIssues = MULTI_REPORT_ISSUES.filter((issue) =>
     `${issue.title} ${issue.description} ${issue.searchTerms}`
       .toLowerCase()
@@ -102,6 +104,13 @@ export default function ReportIssueModal({
   useEffect(
     () => () => {
       cameraStreamRef.current?.getTracks().forEach((track) => track.stop());
+      const recognition = recognitionRef.current;
+      if (recognition) {
+        recognition.onend = null;
+        recognition.onerror = null;
+        recognition.onresult = null;
+        recognition.abort();
+      }
     },
     []
   );
@@ -117,7 +126,54 @@ export default function ReportIssueModal({
 
   const handleClose = () => {
     stopCamera();
+    stopVoiceInput();
     onClose();
+  };
+
+  const stopVoiceInput = () => {
+    const recognition = recognitionRef.current;
+    if (recognition) {
+      recognitionRef.current = null;
+      recognition.onend = null;
+      recognition.onerror = null;
+      recognition.onresult = null;
+      recognition.abort();
+    }
+    setListening(false);
+  };
+
+  const handleVoiceInput = () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      alert('Voice input is supported in Chrome / Edge browsers.');
+      return;
+    }
+
+    const recognition = new SpeechRecognition();
+    recognition.lang = 'en-US';
+    recognitionRef.current = recognition;
+    setListening(true);
+    recognition.onresult = (event) => {
+      const spokenText = event.results[0][0].transcript;
+      setTitle((prev) => (prev ? `${prev} ${spokenText}` : spokenText));
+      setListening(false);
+    };
+    recognition.onerror = () => {
+      setListening(false);
+      recognitionRef.current = null;
+    };
+    recognition.onend = () => {
+      setListening(false);
+      recognitionRef.current = null;
+    };
+
+    try {
+      recognition.start();
+    } catch {
+      recognitionRef.current = null;
+      setListening(false);
+      alert('Voice input could not start. Please check microphone access and try again.');
+    }
   };
 
   const handleOpenCamera = async () => {
@@ -226,6 +282,7 @@ export default function ReportIssueModal({
     setIssueSearch('');
     setSelectionError('');
     stopCamera();
+    stopVoiceInput();
     onClose();
   };
 
@@ -396,15 +453,32 @@ export default function ReportIssueModal({
 
           {!multiIssue && (
             <div>
-              <label className="block text-xs font-semibold text-slate-700 mb-1">Issue / Request Title</label>
-              <input
-                type="text"
-                required
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-                placeholder="e.g., Broken Street Light near Park Gate"
-                className="w-full px-3 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              />
+              <label className="mb-1 block text-xs font-semibold text-slate-700">Issue / Request Title</label>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  required
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
+                  placeholder="e.g., Broken Street Light near Park Gate"
+                  className="flex-1 px-3 py-2.5 rounded-xl border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+                <button
+                  type="button"
+                  onClick={handleVoiceInput}
+                  aria-label="Speak issue title"
+                  aria-pressed={listening}
+                  className={`px-3 py-2.5 rounded-xl border text-xs font-semibold inline-flex items-center gap-1 cursor-pointer ${
+                    listening
+                      ? 'bg-rose-600 text-white border-rose-600 animate-pulse'
+                      : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300'
+                  }`}
+                  title="Speak Issue Title"
+                >
+                  <Mic className="w-4 h-4" />
+                  <span>{listening ? 'Listening...' : 'Speak'}</span>
+                </button>
+              </div>
             </div>
           )}
 
@@ -511,7 +585,7 @@ export default function ReportIssueModal({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-700 mb-1">Additional Details</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">Additional Details</label>
             <textarea
               rows={2}
               value={details}

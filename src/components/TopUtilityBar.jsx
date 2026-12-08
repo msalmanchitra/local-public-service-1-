@@ -23,6 +23,7 @@ export default function TopUtilityBar({ t, lang, setLang, largeFont, setLargeFon
           <button
             type="button"
             onClick={() => setLargeFont(!largeFont)}
+            aria-pressed={largeFont}
             className={`cursor-pointer rounded px-2 py-1 font-semibold transition ${
               largeFont
                 ? 'bg-emerald-600 text-white'
@@ -30,7 +31,7 @@ export default function TopUtilityBar({ t, lang, setLang, largeFont, setLargeFon
             }`}
             title="Toggle Larger Text"
           >
-            A+
+            Text Size A+
           </button>
 
           <button
