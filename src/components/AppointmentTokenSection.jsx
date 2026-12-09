@@ -9,10 +9,10 @@ function normalizeTokens(tokens) {
     .map((token) => ({
       ...token,
       id: token.id ?? token.tokenId ?? token.token_id,
-      name: token.name || '',
-      phone: token.phone || '',
-      department: token.department || token.office || '',
-      appointmentDate: token.appointmentDate || token.appointment_date || token.date || '',
+      name: token.name || token.citizen_name || token.full_name || '',
+      phone: token.phone || token.citizen_phone || '',
+      department: token.department || token.office || token.office_name || '',
+      appointmentDate: token.appointmentDate || token.visit_date || token.appointment_date || token.date || '',
       tokenNumber: token.tokenNumber || token.token_number || token.number
     }));
 }

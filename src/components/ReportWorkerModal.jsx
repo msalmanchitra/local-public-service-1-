@@ -42,13 +42,13 @@ export default function ReportWorkerModal({ worker, isOpen, onClose, onSubmit })
     event.target.value = '';
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     if (details.trim().length < 10) {
       setError('Please describe the incident in at least 10 characters.');
       return;
     }
-    const saved = onSubmit({
+    const saved = await onSubmit({
       id: `report-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
       workerId: worker.id,
       workerName: worker.name,

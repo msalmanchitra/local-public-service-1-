@@ -48,7 +48,7 @@ export default function WorkerRegisterModal({ isOpen, onClose, onSubmit }) {
     event.target.value = '';
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     const selectedSkill = skill === 'Other' ? customSkill.trim() : skill;
     if (!selectedSkill) {
@@ -56,7 +56,7 @@ export default function WorkerRegisterModal({ isOpen, onClose, onSubmit }) {
       return;
     }
 
-    const saved = onSubmit({
+    const saved = await onSubmit({
       id: `worker-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
       name: name.trim(),
       phone: phone.trim(),

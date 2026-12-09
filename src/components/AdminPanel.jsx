@@ -43,7 +43,7 @@ export default function AdminPanel({ workers, workerReports = [], onDecision, on
 
   const deleteWorker = async (workerId) => {
     if (!await onDelete(workerId)) {
-      setActionError('Could not delete the worker. Please try again.');
+      setActionError('Could not remove the worker. Please try again.');
       return;
     }
     setActionError('');
@@ -55,7 +55,7 @@ export default function AdminPanel({ workers, workerReports = [], onDecision, on
   };
 
   const updateReportStatus = async (reportId, status) => {
-    if (!onReportStatus(reportId, status)) {
+    if (!await onReportStatus(reportId, status)) {
       setActionError('Could not update this report. Please try again.');
       return;
     }
@@ -63,7 +63,7 @@ export default function AdminPanel({ workers, workerReports = [], onDecision, on
   };
 
   const warnWorker = async (workerId, reportId) => {
-    if (!onWarnWorker(workerId, reportId)) {
+    if (!await onWarnWorker(workerId, reportId)) {
       setActionError('Could not issue a warning. Please try again.');
       return;
     }

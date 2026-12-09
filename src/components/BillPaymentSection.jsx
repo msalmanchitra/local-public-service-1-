@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Zap,
   Flame,
@@ -79,7 +79,7 @@ export default function BillPaymentSection({ onNotify }) {
 
   useEffect(() => {
     let active = true;
-    api.getBills()
+    api.getPaidBills()
       .then((bills) => {
         if (active && Array.isArray(bills)) setPaidHistory(bills);
       })
@@ -126,13 +126,16 @@ export default function BillPaymentSection({ onNotify }) {
     };
     try {
       await new Promise((resolve) => setTimeout(resolve, 700));
-      await api.payBill(newReceipt);
-      setReceipt(newReceipt);
-      setPaidHistory((prev) => [newReceipt, ...prev]);
+      const savedReceipt = await api.payBill(newReceipt);
+      const receiptToShow = savedReceipt && typeof savedReceipt === 'object'
+        ? { ...newReceipt, ...savedReceipt }
+        : newReceipt;
+      setReceipt(receiptToShow);
+      setPaidHistory((prev) => [receiptToShow, ...prev]);
       setProcessingPay(false);
       setAccountInput('');
       setStep(3);
-      onNotify?.(`Payment successful! Receipt ${txnId} ready.`);
+      onNotify?.(`Payment successful! Receipt ${receiptToShow.txnId} ready.`);
     } catch (error) {
       setProcessingPay(false);
       onNotify?.(`Could not process bill payment: ${error.message}`);

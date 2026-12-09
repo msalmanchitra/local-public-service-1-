@@ -9,7 +9,6 @@ import ServicesGrid from './components/ServicesGrid';
 import NoticeBoardSection from './components/NoticeBoardSection';
 import MohallaPulse from './components/MohallaPulse'; 
 import BillPaymentSection from './components/BillPaymentSection';
-import AppointmentTokenSection from './components/AppointmentTokenSection';
 import TransparencyDashboard from './components/TransparencyDashboard';
 import EmergencyAndBloodSection from './components/EmergencyAndBloodSection';
 import ReportIssueModal from './components/ReportIssueModal';
@@ -22,25 +21,6 @@ import AdminLogin from './components/AdminLogin';
 import AdminPanel from './components/AdminPanel';
 import Footer from './components/Footer';
 import ReportWorkerModal from './components/ReportWorkerModal';
-
-function readStoredReports(key) {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(key) || '[]');
-    return Array.isArray(parsed)
-      ? parsed.filter((report) =>
-        report &&
-        typeof report.id === 'string' &&
-        typeof report.workerId === 'string' &&
-        typeof report.workerName === 'string' &&
-        typeof report.reason === 'string' &&
-        typeof report.details === 'string' &&
-        ['pending', 'resolved', 'dismissed'].includes(report.status)
-      )
-      : [];
-  } catch {
-    return [];
-  }
-}
 
 function readAdminSession() {
   try {
@@ -80,21 +60,23 @@ function normalizeWorkers(workers) {
   return workers
     .filter((worker) =>
       worker &&
-      worker.id != null &&
+      (worker.id ?? worker.worker_id) != null &&
       typeof worker.name === 'string' &&
       typeof worker.phone === 'string' &&
       typeof worker.skill === 'string' &&
       typeof worker.area === 'string' &&
       ['pending', 'approved', 'rejected', 'terminated'].includes(worker.status) &&
-      Number.isFinite(Number(worker.experience)) &&
-      Number.isFinite(Number(worker.fee)) &&
-      (!worker.photo || typeof worker.photo === 'string')
+      Number.isFinite(Number(worker.experience ?? worker.experience_years ?? worker.years_experience)) &&
+      Number.isFinite(Number(worker.fee ?? worker.expected_fee)) &&
+      (!(worker.photo ?? worker.photo_url) || typeof (worker.photo ?? worker.photo_url) === 'string')
     )
     .map((worker) => ({
       ...worker,
-      id: String(worker.id),
-      experience: Number(worker.experience),
-      fee: Number(worker.fee)
+      id: String(worker.id ?? worker.worker_id),
+      photo: worker.photo ?? worker.photo_url ?? '',
+      experience: Number(worker.experience ?? worker.experience_years ?? worker.years_experience),
+      fee: Number(worker.fee ?? worker.expected_fee),
+      submittedAt: worker.submittedAt ?? worker.submitted_at ?? worker.created_at ?? ''
     }));
 }
 
@@ -103,7 +85,7 @@ function normalizeChatMessages(messages) {
   return messages
     .filter((message) => message && typeof message === 'object')
     .map((message, index) => ({
-      id: String(message.id ?? `chat-${index}`),
+      id: String(message.id ?? message.chat_id ?? message.message_id ?? `chat-${index}`),
       text: message.text ?? message.message,
       sentAt: message.sentAt ?? message.sent_at ?? message.createdAt ?? message.created_at
     }))
@@ -122,7 +104,7 @@ export default function App() {
   const [workerChats, setWorkerChats] = useState({});
   const [workerRegistrationOpen, setWorkerRegistrationOpen] = useState(false);
   const [activeChatWorker, setActiveChatWorker] = useState(null);
-  const [workerReports, setWorkerReports] = useState(() => readStoredReports('civic_worker_reports'));
+  const [workerReports, setWorkerReports] = useState([]);
   const [reportWorker, setReportWorker] = useState(null);
   const [largeFont, setLargeFont] = useState(false);
   const [highContrast, setHighContrast] = useState(false);
@@ -144,7 +126,7 @@ export default function App() {
     const handlePopState = () => setRoute(window.location.pathname);
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [showToast]);
+  }, []);
 
   useEffect(() => {
     document.documentElement.classList.toggle('large-text', largeFont);
@@ -181,7 +163,22 @@ export default function App() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [showToast]);
+
+  useEffect(() => {
+    if (!adminAuthenticated || route !== '/admin-panel') return undefined;
+    let active = true;
+    api.getWorkerReports(adminPin)
+      .then((result) => {
+        if (active) setWorkerReports(Array.isArray(result) ? result : []);
+      })
+      .catch((error) => {
+        if (active) showToast(`Could not load worker reports: ${error.message}`);
+      });
+    return () => {
+      active = false;
+    };
+  }, [adminAuthenticated, adminPin, route, showToast]);
 
   useEffect(() => {
     if (!activeChatWorker) return undefined;
@@ -224,31 +221,36 @@ export default function App() {
     }
   };
 
-  const handleSubmitWorkerReport = (report) => {
-    const nextReports = [report, ...workerReports];
+  const handleSubmitWorkerReport = async (report) => {
     try {
-      localStorage.setItem('civic_worker_reports', JSON.stringify(nextReports));
-      setWorkerReports(nextReports);
+      const savedReport = await api.reportWorker(report.workerId, report);
+      setWorkerReports((current) => [
+        savedReport && typeof savedReport === 'object'
+          ? { ...report, ...savedReport }
+          : report,
+        ...current
+      ]);
       setReportWorker(null);
       showToast(`Report submitted against ${report.workerName}. An admin will review it.`);
       return true;
-    } catch {
-      showToast('Could not save this worker report in browser storage.');
+    } catch (error) {
+      showToast(`Could not submit this worker report: ${error.message}`);
       return false;
     }
   };
 
-  const handleWorkerReportStatus = (reportId, status) => {
-    const nextReports = workerReports.map((report) =>
-      report.id === reportId ? { ...report, status, reviewedAt: new Date().toISOString() } : report
-    );
+  const handleWorkerReportStatus = async (reportId, status) => {
     try {
-      localStorage.setItem('civic_worker_reports', JSON.stringify(nextReports));
-      setWorkerReports(nextReports);
+      await api.updateWorkerReportStatus(reportId, status, adminPin);
+      setWorkerReports((current) => current.map((report) =>
+        report.id === reportId
+          ? { ...report, status, reviewedAt: new Date().toISOString() }
+          : report
+      ));
       showToast(status === 'resolved' ? 'Worker report marked resolved.' : 'Worker report dismissed.');
       return true;
-    } catch {
-      showToast('Could not update this worker report.');
+    } catch (error) {
+      showToast(`Could not update this worker report: ${error.message}`);
       return false;
     }
   };
@@ -267,8 +269,9 @@ export default function App() {
     }
   };
 
-  const handleWarnReportedWorker = (workerId, reportId) => {
+  const handleWarnReportedWorker = async (workerId, reportId) => {
     const report = workerReports.find((item) => item.id === reportId);
+    if (!await handleWorkerReportStatus(reportId, 'resolved')) return false;
     setWorkers((current) => current.map((worker) =>
       worker.id === workerId
         ? {
@@ -286,14 +289,13 @@ export default function App() {
         }
         : worker
     ));
-    handleWorkerReportStatus(reportId, 'resolved');
     showToast('Formal warning recorded for the worker.');
     return true;
   };
 
   const handleRemoveReportedWorker = async (workerId, reportId) => {
     if (!await handleSuspendReportedWorker(workerId)) return false;
-    handleWorkerReportStatus(reportId, 'resolved');
+    if (!await handleWorkerReportStatus(reportId, 'resolved')) return false;
     showToast('Worker removed from the job and the complaint marked resolved.');
     return true;
   };
@@ -320,10 +322,8 @@ export default function App() {
     const workerExists = workers.some((worker) => worker.id === workerId);
     if (!workerExists) return false;
 
-    const nextReports = workerReports.filter((report) => report.workerId !== workerId);
     try {
       await api.updateWorkerStatus(workerId, 'terminated', adminPin);
-      localStorage.setItem('civic_worker_reports', JSON.stringify(nextReports));
     } catch (error) {
       showToast(`Could not remove this worker: ${error.message}`);
       return false;
@@ -332,7 +332,6 @@ export default function App() {
     setWorkers((current) => current.map((worker) =>
       worker.id === workerId ? { ...worker, status: 'terminated' } : worker
     ));
-    setWorkerReports(nextReports);
     showToast('Worker removed from public listings.');
     return true;
   };
@@ -362,7 +361,7 @@ export default function App() {
 
   const handleSendWorkerMessage = async (workerId, text) => {
     try {
-      await api.sendWorkerChat(workerId, 'citizen', text);
+      await api.sendWorkerChat(workerId, { sender: 'citizen', message: text });
       const messages = await api.getWorkerChats(workerId);
       setWorkerChats((current) => ({
         ...current,
@@ -411,9 +410,10 @@ export default function App() {
     const usedIds = new Set(tickets.map((ticket) => ticket.id));
     const newTicket = createTicket(report, usedIds);
     try {
-      await api.createTicket(newTicket);
-      setTickets((prev) => [newTicket, ...prev]);
-      setSubmittedTicket(newTicket);
+      const savedTicket = await api.createTicket(newTicket);
+      const ticket = { ...newTicket, ...(savedTicket || {}) };
+      setTickets((prev) => [ticket, ...prev]);
+      setSubmittedTicket(ticket);
       return true;
     } catch (error) {
       showToast(`Could not submit ticket: ${error.message}`);
@@ -425,9 +425,13 @@ export default function App() {
     const usedIds = new Set(tickets.map((ticket) => ticket.id));
     const newTickets = reports.map((report) => createTicket(report, usedIds));
     try {
-      await Promise.all(newTickets.map((ticket) => api.createTicket(ticket)));
-      setTickets((prev) => [...newTickets, ...prev]);
-      setSubmittedTicket(newTickets);
+      const savedTickets = await Promise.all(newTickets.map((ticket) => api.createTicket(ticket)));
+      const ticketsToShow = newTickets.map((ticket, index) => ({
+        ...ticket,
+        ...(savedTickets[index] || {})
+      }));
+      setTickets((prev) => [...ticketsToShow, ...prev]);
+      setSubmittedTicket(ticketsToShow);
       return true;
     } catch (error) {
       showToast(`Could not submit tickets: ${error.message}`);
@@ -511,7 +515,6 @@ export default function App() {
             <ServicesGrid t={t} lang={lang} onSelectService={handleSelectService} />
 
             <BillPaymentSection onNotify={showToast} />
-            <AppointmentTokenSection onNotify={showToast} />
 
             <NoticeBoardSection t={t} onNotify={showToast} />
 
